@@ -756,7 +756,6 @@ export default function JovikaApp({ catalog, qrisImageUrl, qrisNote }: { catalog
                           </div>
                           <div className="howto"><b>Cara bayar</b><ol><li>Buka m-banking atau e-wallet apa pun.</li><li>Pilih Scan / QRIS dan arahkan ke kode di atas.</li><li>Pastikan nominal {rp(m.orderTotal ?? totals.total)}, lalu konfirmasi.</li></ol></div>
                           {qrisNote ? <p className="hint" style={{ marginTop: 8 }}>{qrisNote}</p> : null}
-                          <button className="btn ghost" onClick={() => toast("QRIS disimpan")}>Simpan QRIS</button>
                         </>
                       ) : ["bca", "bri", "mandiri", "bni"].includes(m.pay?.id || "") ? (
                         <div className="va-block">

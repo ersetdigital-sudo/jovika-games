@@ -752,9 +752,7 @@ export default function JovikaApp({ catalog, qrisImageUrl, qrisNote }: { catalog
                       {m.pay?.id === "qris" ? (
                         <>
                           <div className="qrwrap">
-                            <div className="qrhead"><span>QRIS</span>JOVIKA GAMES</div>
-                            <img src={qrisImageUrl || "/assets/images/payments/qris-baru.png"} alt="Kode QRIS" style={{ width: 200, maxWidth: "100%", height: "auto", display: "block", margin: "0 auto", background: "#fff", borderRadius: 12 }} />
-                            <div className="qrfoot">NMID: ID1026{m.inv.slice(4)}88 · A01</div>
+                            <img src={qrisImageUrl || "/assets/images/payments/qris-baru.png"} alt="Kode QRIS" style={{ width: 260, maxWidth: "100%", height: "auto", display: "block", margin: "0 auto", background: "#fff", borderRadius: 12 }} />
                           </div>
                           <div className="howto"><b>Cara bayar</b><ol><li>Buka m-banking atau e-wallet apa pun.</li><li>Pilih Scan / QRIS dan arahkan ke kode di atas.</li><li>Pastikan nominal {rp(m.orderTotal ?? totals.total)}, lalu konfirmasi.</li></ol></div>
                           {qrisNote ? <p className="hint" style={{ marginTop: 8 }}>{qrisNote}</p> : null}

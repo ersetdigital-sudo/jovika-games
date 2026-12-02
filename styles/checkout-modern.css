@@ -278,9 +278,11 @@
 .opt s { color: #9aa1b5; font-size: 12px; }
 .opt-spacer { display: block; height: 16px; }
 .hot {
-  position: absolute; top: 8px; left: 8px;
+  display: inline-flex; align-items: center; width: fit-content;
+  position: static; top: auto; left: auto;
   background: #ff5a36; color: #fff;
-  border-radius: 999px; padding: 3px 7px; font-size: 10px; font-weight: 800;
+  border-radius: 999px; padding: 3px 8px; font-size: 10px; font-weight: 800;
+  margin-bottom: 6px;
 }
 
 .step3-layout { display: grid; gap: 12px; }

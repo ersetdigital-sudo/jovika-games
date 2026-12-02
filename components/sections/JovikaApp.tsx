@@ -655,7 +655,7 @@ export default function JovikaApp({ catalog, qrisImageUrl, qrisNote }: { catalog
                       {its.map((it, i) => (
                         <button className={`opt${m.item && m.item.n === it.n ? " sel" : ""}`} data-i={i} key={it.n + i} onClick={() => { setM({ item: it }); setStepError(""); }}>
                           {it.hot ? <span className="hot">Laris</span> : null}
-                          <b style={{ marginTop: it.hot ? 10 : 0 }}>{it.n}</b>
+                          <b>{it.n}</b>
                           {it.old ? <s>{rp(it.old)}</s> : <span className="opt-spacer" />}
                           <span className="price">{rp(it.p)}</span>
                         </button>

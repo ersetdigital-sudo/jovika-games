@@ -73,8 +73,6 @@ export function inquiry(g: PpobService, num: string): [string, string][] {
 
 export const PAY: PayGroup[] = [
   { g: "QRIS", items: [{ id: "qris", n: "QRIS", fee: (t) => Math.ceil(t * 0.007) }] },
-  { g: "E-Wallet", items: [{ id: "dana", n: "DANA", fee: () => 0 }, { id: "ovo", n: "OVO", fee: (t) => Math.ceil(t * 0.015) }, { id: "gopay", n: "GoPay", fee: (t) => Math.ceil(t * 0.01) }, { id: "spay", n: "ShopeePay", fee: (t) => Math.ceil(t * 0.01) }] },
-  { g: "Transfer Bank (Virtual Account)", items: [{ id: "bca", n: "BCA", fee: () => 2500 }, { id: "bri", n: "BRI", fee: () => 2500 }, { id: "mandiri", n: "Mandiri", fee: () => 2500 }, { id: "bni", n: "BNI", fee: () => 2500 }] },
 ];
 
 export const PROMO: Record<string, (t: number) => number> = {

@@ -299,6 +299,13 @@
 .payopt-main small { font-size: 12px; color: #8a90a6; }
 .payopt .price { margin-top: 0; font-size: 13px; font-weight: 800; white-space: nowrap; color: #14152b; }
 .payopt.sel .price { color: #4b35d6; }
+.payopt.sel::after { display: none; }
+.payopt-lead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.payopt-ico {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 36px; height: 36px; border-radius: 10px; background: #f0ecff; color: #5b3df5;
+}
+.payopt.sel .payopt-ico { background: #5b3df5; color: #fff; }
 
 .promo-row { display: flex; gap: 8px; align-items: stretch; }
 .promo-row .btn { height: 46px; padding: 0 16px; border-radius: 12px; white-space: nowrap; font-weight: 700; font-size: 14px; }

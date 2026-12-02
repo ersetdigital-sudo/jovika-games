@@ -520,9 +520,7 @@ export default function JovikaApp({ catalog, qrisImageUrl, qrisNote }: { catalog
               <p>Konfirmasi otomatis. Nggak perlu screenshot bukti transfer ke siapa-siapa.</p>
             </div>
             <div className="pays">
-              <div className="paybox"><h3>QRIS</h3><p>Scan dari aplikasi bank atau e-wallet apa pun. Biaya 0,7%.</p><div className="pills"><span>Semua bank</span><span>Semua e-wallet</span></div></div>
-              <div className="paybox"><h3>E-Wallet</h3><p>Langsung diarahkan ke aplikasi. Biaya mulai Rp0.</p><div className="pills"><span>DANA</span><span>OVO</span><span>GoPay</span><span>ShopeePay</span></div></div>
-              <div className="paybox"><h3>Transfer Bank (VA)</h3><p>Nomor Virtual Account unik per transaksi. Biaya Rp2.500.</p><div className="pills"><span>BCA</span><span>BRI</span><span>Mandiri</span><span>BNI</span></div></div>
+              <div className="paybox" style={{ gridColumn: "1 / -1" }}><h3>QRIS</h3><p>Scan dari aplikasi bank atau e-wallet apa pun. Biaya 0,7%.</p><div className="pills"><span>Semua bank</span><span>Semua e-wallet</span></div></div>
             </div>
           </div>
         </section>
@@ -682,9 +680,19 @@ export default function JovikaApp({ catalog, qrisImageUrl, qrisNote }: { catalog
                           <div className="payopts">
                             {grp.items.map((p) => (
                               <button className={`opt payopt${m.pay && m.pay.id === p.id ? " sel" : ""}`} data-p={p.id} key={p.id} onClick={() => { setM({ pay: p }); setStepError(""); }}>
-                                <span className="payopt-main">
-                                  <b>{p.n}</b>
-                                  <small>{p.fee(totals.sub) ? "Biaya " + rp(p.fee(totals.sub)) : "Tanpa biaya"}</small>
+                                <span className="payopt-lead">
+                                  <span className="payopt-ico" aria-hidden="true">
+                                    <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                                      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                                      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                                      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                                      <path d="M14 14h3v3M20 14v3M14 20h3M20 20h.01" />
+                                    </svg>
+                                  </span>
+                                  <span className="payopt-main">
+                                    <b>{p.n}</b>
+                                    <small>{p.fee(totals.sub) ? "Biaya " + rp(p.fee(totals.sub)) : "Tanpa biaya"}</small>
+                                  </span>
                                 </span>
                                 <span className="price">{rp(totals.sub + p.fee(totals.sub))}</span>
                               </button>

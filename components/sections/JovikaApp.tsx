@@ -47,12 +47,12 @@ type ModalState = {
   uid: string;
   zone: string;
   server: string;
-  wa: string;
   item: NominalOption | null;
   pay: PayItem | null;
   promo: string;
   disc: number;
   inv?: string;
+  orderTotal?: number;
   inq?: [string, string][] | null;
   paid?: boolean;
   verifying?: boolean;
@@ -71,7 +71,9 @@ const seedTx: Record<string, TxRecord> = {
   },
 };
 
-export default function JovikaApp() {
+type CatalogEntry = { slug: string; items: { id: string; label: string; price: number }[] };
+
+export default function JovikaApp({ catalog, qrisImageUrl, qrisNote }: { catalog?: CatalogEntry[]; qrisImageUrl?: string; qrisNote?: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState<string>("beranda");
   const [si, setSi] = useState(0);
@@ -174,7 +176,6 @@ export default function JovikaApp() {
       uid: "",
       zone: "",
       server: "Asia",
-      wa: "",
       item: null,
       pay: PAY[0]!.items[0]!,
       promo: "",
@@ -205,11 +206,29 @@ export default function JovikaApp() {
     toast("Kode " + code + " disalin");
   };
 
-  const onCek = (e: React.FormEvent) => {
+  const onCek = async (e: React.FormEvent) => {
     e.preventDefault();
     const inv = invInput.trim().toUpperCase();
-    const tx = txMap[inv];
-    setCekResult(tx ? { inv, tx } : { inv });
+    const local = txMap[inv];
+    if (local) { setCekResult({ inv, tx: local }); return; }
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(inv)}`, { cache: "no-store" });
+      if (!res.ok) { setCekResult({ inv }); return; }
+      const o = (await res.json()) as { product?: string; item?: string; target?: string; target2?: string | null; total?: number; status?: string; created?: number };
+      const statusLabel = o.status === "paid" ? "Sukses" : o.status === "failed" || o.status === "expired" ? "Gagal" : "Menunggu Pembayaran";
+      const tx: TxRecord = {
+        game: o.product ?? "-",
+        item: o.item ?? "-",
+        id: (o.target ?? "") + (o.target2 ? " (" + o.target2 + ")" : ""),
+        pay: "QRIS",
+        total: Number(o.total ?? 0),
+        status: statusLabel,
+        time: o.created ? new Date(o.created).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "-",
+      };
+      setCekResult({ inv, tx });
+    } catch {
+      setCekResult({ inv });
+    }
   };
 
   const renderTxHtml = (inv: string, t: TxRecord) => {
@@ -247,21 +266,40 @@ export default function JovikaApp() {
 
   const setM = (patch: Partial<ModalState>) => setModal((cur) => (cur ? { ...cur, ...patch } : cur));
 
-  const handleNext = () => {
+  const resolveItems = (g: Service): NominalOption[] => {
+    const entry = catalog?.find((x) => x.slug === g.id);
+    if (entry && entry.items.length) {
+      return entry.items.map((it, i) => ({
+        id: it.id,
+        n: it.label,
+        p: it.price,
+        old: i % 3 === 1 ? Math.round((it.price * 1.08) / 100) * 100 : 0,
+        hot: i === 1,
+      }));
+    }
+    return itemsOf(g);
+  };
+
+  const minPrice = (g: Service): number => {
+    const entry = catalog?.find((x) => x.slug === g.id);
+    if (entry && entry.items.length) return Math.min(...entry.items.map((it) => it.price));
+    return "items" in g && g.items ? (g.items[0]?.[1] ?? 0) : 0;
+  };
+
+  const handleNext = async () => {
     if (!m) return;
     setStepError("");
     if (m.step === 1) {
       const uid = m.uid.trim();
       const zone = m.zone.trim();
-      const wa = m.wa.trim().replace(/[\s-]/g, "");
       const g = m.g;
-      const ok = /^\d{5,}$/.test(uid) && (!("zone" in g && g.zone) || /^\d{3,5}$/.test(zone)) && /^08\d{8,11}$/.test(wa);
+      const ok = /^\d{5,}$/.test(uid) && (!("zone" in g && g.zone) || /^\d{3,5}$/.test(zone));
       if (!ok) {
-        setStepError(`Lengkapi ${("label" in g ? g.label : "User ID") || "User ID"}${"zone" in g && g.zone ? ", Zone ID," : ""} dan nomor WhatsApp yang valid.`);
+        setStepError(`Lengkapi ${("label" in g ? g.label : "User ID") || "User ID"}${"zone" in g && g.zone ? " dan Zone ID" : ""} yang valid.`);
         return;
       }
       const inq = isPpob(g) && uid.replace(/\D/g, "").length >= 8 ? inquiry(g, uid.replace(/\D/g, "")) : m.inq || null;
-      setM({ uid, zone, wa, inq, step: 2 });
+      setM({ uid, zone, inq, step: 2 });
       return;
     }
     if (m.step === 2) {
@@ -271,10 +309,45 @@ export default function JovikaApp() {
     }
     if (m.step === 3) {
       if (!m.pay) { setStepError("Pilih metode pembayaran."); return; }
-      const inv = "JVK-" + String(Math.floor(100000 + Math.random() * 899999));
       const d = new Date();
       const time = d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) + ", " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       const c = calc(m);
+      const isServerGame = "server" in m.g && Boolean(m.g.server);
+      const choice = isServerGame ? m.server : "";
+      const itemId = m.item?.id ?? catalog?.find((x) => x.slug === m.g.id)?.items.find((it) => it.price === m.item?.p)?.id;
+      if (itemId) {
+        try {
+          const res = await fetch("/api/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              svc: m.g.id,
+              itemId,
+              target: m.uid.replace(/\D/g, "") || m.uid,
+              target2: m.g.id === "ml" ? m.zone : "",
+              choice,
+              discount: c.disc,
+            }),
+          });
+          const o = (await res.json()) as { id?: string; total?: number; item?: string };
+          if (res.ok && o.id) {
+            const total = Number(o.total ?? c.total);
+            const tx: TxRecord = {
+              game: m.g.name,
+              item: o.item ?? m.item!.n,
+              id: m.uid + (m.zone ? " (" + m.zone + ")" : ""),
+              pay: m.pay.n,
+              total,
+              status: "Menunggu Pembayaran",
+              time,
+            };
+            setTxMap((prev) => ({ ...prev, [o.id!]: tx }));
+            setM({ inv: o.id, orderTotal: total, step: 4, timeLeft: 900, paid: false, verifying: false });
+            return;
+          }
+        } catch {}
+      }
+      const inv = "JVK-" + String(Math.floor(100000 + Math.random() * 899999));
       const tx: TxRecord = {
         game: m.g.name,
         item: m.item!.n,
@@ -397,7 +470,7 @@ export default function JovikaApp() {
                       <span className="ptop"><span className="pub">{g.pub}</span><span className="gico"><Ico name={g.cat} size={22} /></span></span>
                       <span className="nm">{g.name}</span>
                     </div>
-                    <div className="meta"><b>{g.name}</b><small>Mulai {rp(g.items[0]![1])}</small></div>
+                    <div className="meta"><b>{g.name}</b><small>Mulai {rp(minPrice(g))}</small></div>
                   </button>
                 );
               })}
@@ -561,11 +634,6 @@ export default function JovikaApp() {
                         <div className="field"><label htmlFor="f-srv">Server</label><select id="f-srv" name="server" value={m.server} onChange={(e) => setM({ server: e.target.value })}>{["Asia", "America", "Europe", "TW/HK/MO"].map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
                       ) : <div className="field field-empty" aria-hidden="true"></div>}
                     </div>
-                    <div className="field" style={{ marginTop: 12 }}>
-                      <label htmlFor="f-wa">Nomor WhatsApp</label>
-                      <input id="f-wa" name="wa" autoComplete="tel" inputMode="tel" placeholder="08xxxxxxxxxx" value={m.wa} onChange={(e) => { setM({ wa: e.target.value }); setStepError(""); }} />
-                      <span className="hint" style={{ marginTop: 6 }}>Untuk bukti dan info transaksi.</span>
-                    </div>
                     {isPpob(m.g) && (
                       <div className={`inq${m.inq ? " show" : ""}`} id="inq">
                         {m.inq && (<><h5>Detail pelanggan</h5>{m.inq.map(([k, x]) => <div className="row" key={k}><span>{k}</span><b>{x}</b></div>)}</>)}
@@ -578,7 +646,7 @@ export default function JovikaApp() {
               )}
 
               {m.step === 2 && (() => {
-                const its = itemsOf(m.g);
+                const its = resolveItems(m.g);
                 return (
                   <div className="block formstep">
                     <div className="block-head">
@@ -670,17 +738,18 @@ export default function JovikaApp() {
                       </div>
                       <div className="pay-amount-card">
                         <span>Total bayar</span>
-                        <b>{rp(totals.total)}</b>
+                        <b>{rp(m.orderTotal ?? totals.total)}</b>
                         <p className="pay-timer">Sisa waktu <span className="timer" id="timer">{formatTimer(m.timeLeft ?? 900)}</span></p>
                       </div>
                       {m.pay?.id === "qris" ? (
                         <>
                           <div className="qrwrap">
                             <div className="qrhead"><span>QRIS</span>JOVIKA GAMES</div>
-                            <img src="/assets/images/payments/qris-baru.png" alt="Kode QRIS" style={{ width: 200, maxWidth: "100%", height: "auto", display: "block", margin: "0 auto", background: "#fff", borderRadius: 12 }} />
+                            <img src={qrisImageUrl || "/assets/images/payments/qris-baru.png"} alt="Kode QRIS" style={{ width: 200, maxWidth: "100%", height: "auto", display: "block", margin: "0 auto", background: "#fff", borderRadius: 12 }} />
                             <div className="qrfoot">NMID: ID1026{m.inv.slice(4)}88 · A01</div>
                           </div>
-                          <div className="howto"><b>Cara bayar</b><ol><li>Buka m-banking atau e-wallet apa pun.</li><li>Pilih Scan / QRIS dan arahkan ke kode di atas.</li><li>Pastikan nominal {rp(totals.total)}, lalu konfirmasi.</li></ol></div>
+                          <div className="howto"><b>Cara bayar</b><ol><li>Buka m-banking atau e-wallet apa pun.</li><li>Pilih Scan / QRIS dan arahkan ke kode di atas.</li><li>Pastikan nominal {rp(m.orderTotal ?? totals.total)}, lalu konfirmasi.</li></ol></div>
+                          {qrisNote ? <p className="hint" style={{ marginTop: 8 }}>{qrisNote}</p> : null}
                           <button className="btn ghost" onClick={() => toast("QRIS disimpan")}>Simpan QRIS</button>
                         </>
                       ) : ["bca", "bri", "mandiri", "bni"].includes(m.pay?.id || "") ? (
@@ -691,7 +760,7 @@ export default function JovikaApp() {
                         </div>
                       ) : (
                         <div className="va-block">
-                          <p className="hint" style={{ margin: 0 }}>Notifikasi pembayaran dikirim ke {m.pay?.n} ({m.wa}).</p>
+                          <p className="hint" style={{ margin: 0 }}>Selesaikan pembayaran lewat {m.pay?.n}, lalu tekan tombol di bawah.</p>
                           <div className="va">{m.pay?.n}</div>
                         </div>
                       )}
@@ -712,9 +781,9 @@ export default function JovikaApp() {
                               ? "Masukkan token ini ke meteran kamu:"
                               : isPpob(m.g)
                                 ? ("list" in m.g && m.g.list
-                                  ? `Tagihan sudah lunas. Struk resmi dikirim ke WhatsApp ${m.wa}.`
+                                  ? "Tagihan sudah lunas. Bukti transaksi bisa dicek di menu Cek Transaksi."
                                   : `${m.item?.n} sudah masuk ke ${m.uid}.`)
-                                : `${m.item?.n} sudah dikirim ke akun ${m.uid}.`} {m.g.id === "pln" ? "" : `Bukti transaksi dikirim ke WhatsApp ${m.wa}.`}
+                                : `${m.item?.n} sudah dikirim ke akun ${m.uid}.`}
                           </p>
                           {m.g.id === "pln" ? (
                             <div className="tokenbox">{String(hsh(m.inv) * 7919 + 1e19).slice(0, 20).replace(/(\d{4})(?=\d)/g, "$1-")}</div>

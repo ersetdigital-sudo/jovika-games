@@ -30,8 +30,8 @@ export const PPOB: PpobService[] = [
 export const INFO: Record<string, string[]> = {
   pulsa: ["Masuk 1-3 menit", "Semua operator", "Masa aktif ikut operator"],
   data: ["Kuota langsung aktif", "Bisa untuk semua jaringan 4G/5G", "Cek kuota via *888# atau app operator"],
-  pln: ["Token dikirim via WA", "20 digit, langsung input ke meteran", "Cek kWh sebelum bayar"],
-  plnpasca: ["Cek tagihan otomatis", "Denda dihitung sistem PLN", "Struk resmi dikirim via WA"],
+  pln: ["Token tampil setelah pembayaran", "20 digit, langsung input ke meteran", "Cek kWh sebelum bayar"],
+  plnpasca: ["Cek tagihan otomatis", "Denda dihitung sistem PLN", "Struk bisa dilihat di Cek Transaksi"],
   bpjs: ["Bayar untuk seluruh anggota keluarga", "Status aktif setelah 1x24 jam", "Bisa bayar sampai 12 bulan"],
   pdam: ["100+ PDAM daerah", "Tagihan terbaru otomatis", "Bukti bayar sah dari PDAM"],
   ewallet: ["Saldo masuk instan", "DANA, OVO, GoPay, ShopeePay", "Pastikan nomor sudah terdaftar"],
@@ -87,7 +87,7 @@ export const FAQ: [string, string][] = [
   ["Berapa lama proses top up?", "Umumnya 1–3 menit setelah pembayaran terverifikasi. Kalau lewat 15 menit belum masuk, langsung chat CS kami lewat WhatsApp dengan menyertakan nomor invoice."],
   ["Di mana saya bisa lihat ID dan Server?", "Biasanya ada di menu profil di dalam game. Untuk Mobile Legends, angka di dalam kurung adalah Zone ID."],
   ["Saya salah memasukkan ID, bisa dibatalkan?", "Item yang sudah terkirim tidak bisa ditarik kembali. Karena itu, cek ulang ID sebelum membayar. Kalau pesanan belum diproses, CS bisa bantu koreksi."],
-  ["Apakah harus daftar akun dulu?", "Tidak perlu. Cukup isi ID game dan nomor WhatsApp untuk menerima bukti transaksi."],
+  ["Apakah harus daftar akun dulu?", "Tidak perlu. Cukup isi ID game, bukti transaksi bisa dilihat lewat menu Cek Transaksi."],
   ["Pembayaran berhasil tapi status masih menunggu?", "Kadang bank butuh beberapa menit untuk konfirmasi. Muat ulang halaman Cek Transaksi. Jika lebih dari 30 menit, hubungi CS."],
   ["Apakah Jovika Games resmi dan aman?", "Kami bekerja sama dengan distributor voucher resmi. Kami tidak pernah meminta password akun game kamu."],
 ];

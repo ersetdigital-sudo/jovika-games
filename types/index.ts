@@ -34,6 +34,7 @@ export interface PpobService {
 export type Service = Game | PpobService;
 
 export interface NominalOption {
+  id?: string;
   n: string;
   p: number;
   old?: number;
